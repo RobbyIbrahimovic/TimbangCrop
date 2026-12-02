@@ -1,32 +1,45 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using TimbangCrop.Controllers;
+using TimbangCrop.Data;
+using TimbangCrop.Models;
 
 namespace TimbangCrop.Views
 {
     public class FormApprovalMandor : Form
     {
-        private DataGridView dgvAnomali;
-        private DataGridViewTextBoxColumn colId;
-        private DataGridViewTextBoxColumn colTanggal;
-        private DataGridViewTextBoxColumn colKomoditas;
-        private DataGridViewTextBoxColumn colSelisih;
-        private DataGridViewTextBoxColumn colDeviasi;
-        private DataGridViewTextBoxColumn colStatus;
-        private Panel pnlAction;
-        private Label lblSelectedInfo;
-        private Label lblCatatan;
-        private TextBox txtCatatanMandor;
-        private Button btnApprove;
-        private Button btnReject;
+        private DataGridView dgvAnomali = null!;
+        private DataGridViewTextBoxColumn colId = null!;
+        private DataGridViewTextBoxColumn colTanggal = null!;
+        private DataGridViewTextBoxColumn colKomoditas = null!;
+        private DataGridViewTextBoxColumn colSelisih = null!;
+        private DataGridViewTextBoxColumn colDeviasi = null!;
+        private DataGridViewTextBoxColumn colStatus = null!;
+        private Panel pnlAction = null!;
+        private Label lblSelectedInfo = null!;
+        private Label lblCatatan = null!;
+        private TextBox txtCatatanMandor = null!;
+        private Button btnApprove = null!;
+        private Button btnReject = null!;
+
+        // Logger dipakai lewat interface, sama seperti di FormPenimbangan
+        private readonly ILogAuditor _logger = new TransactionLogger();
+
+        // ID transaksi yang benar-benar diklik Mandor (bukan baris yang otomatis terpilih)
+        private string? _selectedId;
+
+        /// <summary>
+        /// Dipanggil setelah keputusan Approve/Reject tersimpan,
+        /// supaya FormMainShell bisa memperbarui badge notifikasi anomali.
+        /// </summary>
+        public event EventHandler? KeputusanDisimpan;
 
         public FormApprovalMandor()
         {
             InitializeComponent();
-
-            dgvAnomali.Rows.Add("TRX-20261115-001", "15/11/2026 14:30", "Edamame Segar", "-25.00 kg", "5.00%", "ANOMALI");
-            dgvAnomali.Rows.Add("TRX-20261115-002", "15/11/2026 15:15", "Okra Hijau", "-15.00 kg", "5.00%", "ANOMALI");
+            LoadDataAnomali();
         }
 
         private void InitializeComponent()
@@ -64,6 +77,7 @@ namespace TimbangCrop.Views
             dataGridViewCellStyle1.WrapMode = DataGridViewTriState.False;
             dgvAnomali.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvAnomali.ColumnHeadersHeight = 46;
+            dgvAnomali.MultiSelect = false;
             dgvAnomali.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
             dgvAnomali.Columns.AddRange(new DataGridViewColumn[] { colId, colTanggal, colKomoditas, colSelisih, colDeviasi, colStatus });
             dgvAnomali.EnableHeadersVisualStyles = false;
@@ -78,7 +92,6 @@ namespace TimbangCrop.Views
             dgvAnomali.Size = new Size(920, 295);
             dgvAnomali.TabIndex = 0;
             dgvAnomali.CellClick += dgvAnomali_CellClick;
-            dgvAnomali.CellContentClick += dgvAnomali_CellContentClick;
             // 
             // colId
             // 
@@ -149,7 +162,7 @@ namespace TimbangCrop.Views
             lblSelectedInfo.Name = "lblSelectedInfo";
             lblSelectedInfo.Size = new Size(880, 25);
             lblSelectedInfo.TabIndex = 0;
-            lblSelectedInfo.Text = "Meninjau: TRX-20261115-001 | Edamame Segar (Deviasi: 5.00%)";
+            lblSelectedInfo.Text = "Pilih transaksi anomali pada tabel di atas.";
             // 
             // lblCatatan
             // 
@@ -215,45 +228,123 @@ namespace TimbangCrop.Views
             ResumeLayout(false);
         }
 
-        private void dgvAnomali_CellClick(object sender, DataGridViewCellEventArgs e)
+        private void LoadDataAnomali()
         {
-            if (e.RowIndex >= 0)
+            dgvAnomali.Rows.Clear();
+            _selectedId = null;
+
+            List<TransaksiAnomali> daftar;
+            try
             {
-                var row = dgvAnomali.Rows[e.RowIndex];
-                lblSelectedInfo.Text = $"Meninjau: {row.Cells["colId"].Value} | {row.Cells["colKomoditas"].Value} (Deviasi: {row.Cells["colDeviasi"].Value})";
+                daftar = LaporanDAO.GetTransaksiAnomaliTertahan();
             }
+            catch (Exception ex)
+            {
+                lblSelectedInfo.Text = "Gagal memuat data dari database.";
+                SetTombolAktif(false);
+                MessageBox.Show("Gagal memuat transaksi anomali:\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            foreach (var trx in daftar)
+            {
+                dgvAnomali.Rows.Add(
+                    trx.IdTimbangan,
+                    trx.Tanggal == DateTime.MinValue ? "-" : trx.Tanggal.ToString("dd/MM/yyyy HH:mm"),
+                    trx.NamaKomoditas,
+                    $"{trx.SelisihKg:+0.00;-0.00;0.00} kg",
+                    $"{trx.PersentaseDeviasi:F2}%",
+                    LaporanDAO.StatusAnomali);
+            }
+
+            dgvAnomali.ClearSelection();
+            bool adaData = daftar.Count > 0;
+            lblSelectedInfo.Text = adaData
+                ? $"{daftar.Count} transaksi anomali menunggu keputusan. Pilih salah satu baris."
+                : "Tidak ada transaksi anomali yang menunggu keputusan.";
+            SetTombolAktif(false);
+        }
+
+        private void SetTombolAktif(bool aktif)
+        {
+            btnApprove.Enabled = aktif;
+            btnReject.Enabled = aktif;
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            // DataGridView otomatis memilih baris pertama saat tampil; dibatalkan supaya
+            // Mandor tidak sengaja memutuskan transaksi yang belum ia pilih.
+            dgvAnomali.ClearSelection();
+        }
+
+        private void dgvAnomali_CellClick(object? sender, DataGridViewCellEventArgs e)
+        {
+            if (e.RowIndex < 0) return;
+
+            var row = dgvAnomali.Rows[e.RowIndex];
+            _selectedId = row.Cells["colId"].Value?.ToString();
+            lblSelectedInfo.Text = $"Meninjau: {_selectedId} | {row.Cells["colKomoditas"].Value} " +
+                                   $"(Selisih: {row.Cells["colSelisih"].Value}, Deviasi: {row.Cells["colDeviasi"].Value})";
+            SetTombolAktif(!string.IsNullOrEmpty(_selectedId));
         }
 
         private void ProsesKeputusan(string statusBaru)
         {
-            if (dgvAnomali.CurrentRow == null)
+            if (string.IsNullOrEmpty(_selectedId))
             {
                 MessageBox.Show("Pilih baris transaksi terlebih dahulu!", "Info", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            string idTrx = dgvAnomali.CurrentRow.Cells["colId"].Value?.ToString() ?? "";
-            string catatan = string.IsNullOrWhiteSpace(txtCatatanMandor.Text) ? "-" : txtCatatanMandor.Text.Trim();
+            string catatan = txtCatatanMandor.Text.Trim();
+            if (statusBaru == LaporanDAO.StatusRejected && catatan.Length == 0)
+            {
+                MessageBox.Show("Isi catatan alasan penolakan / instruksi timbang ulang terlebih dahulu.",
+                    "Catatan Wajib", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtCatatanMandor.Focus();
+                return;
+            }
 
-            dgvAnomali.CurrentRow.Cells["colStatus"].Value = statusBaru;
+            string aksi = statusBaru == LaporanDAO.StatusApproved ? "MENYETUJUI" : "MENOLAK";
+            var konfirmasi = MessageBox.Show($"Yakin {aksi} transaksi {_selectedId}?",
+                "Konfirmasi Keputusan Mandor", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (konfirmasi != DialogResult.Yes) return;
+
+            if (catatan.Length > 200) catatan = catatan.Substring(0, 200);
+            string namaMandor = AppCore.CurrentUser?.Nama ?? "Mandor";
+            string pesan = $"{statusBaru} oleh {namaMandor}: {(catatan.Length == 0 ? "-" : catatan)}";
+
+            try
+            {
+                _logger.LogTransaction(_selectedId, statusBaru, pesan);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal menyimpan keputusan:\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            string idTersimpan = _selectedId;
             txtCatatanMandor.Clear();
+            LoadDataAnomali();
+            KeputusanDisimpan?.Invoke(this, EventArgs.Empty);
 
-            MessageBox.Show($"Transaksi {idTrx} telah diubah menjadi {statusBaru}.\nCatatan: {catatan}",
+            MessageBox.Show($"Transaksi {idTersimpan} telah diubah menjadi {statusBaru}.\nCatatan: {pesan}",
                 "Keputusan Tersimpan", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        private void btnApprove_Click(object sender, EventArgs e)
+        private void btnApprove_Click(object? sender, EventArgs e)
         {
-            ProsesKeputusan("APPROVED");
+            ProsesKeputusan(LaporanDAO.StatusApproved);
         }
 
-        private void btnReject_Click(object sender, EventArgs e)
+        private void btnReject_Click(object? sender, EventArgs e)
         {
-            ProsesKeputusan("REJECTED");
-        }
-
-        private void dgvAnomali_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
+            ProsesKeputusan(LaporanDAO.StatusRejected);
         }
     }
 }

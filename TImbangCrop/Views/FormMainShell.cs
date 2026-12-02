@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
+using TimbangCrop.Data;
 using TimbangCrop.Models;
 
 namespace TimbangCrop.Views
@@ -319,6 +320,32 @@ namespace TimbangCrop.Views
             btnMenuRekap.Visible = aksesMandor;
 
             OpenChildForm(new FormPenimbangan(), btnMenuPenimbangan, "Penimbangan & Validasi");
+
+            if (aksesMandor)
+            {
+                int jumlah = RefreshNotifikasiAnomali();
+                if (jumlah > 0)
+                {
+                    MessageBox.Show($"Ada {jumlah} transaksi ANOMALI yang menunggu keputusan Anda.\nBuka menu Approval Anomali untuk meninjau.",
+                        "Notifikasi Anomali", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
+        private int RefreshNotifikasiAnomali()
+        {
+            int jumlah = 0;
+            try
+            {
+                jumlah = LaporanDAO.HitungAnomaliTertahan();
+            }
+            catch
+            {
+            }
+
+            btnMenuApproval.Text = jumlah > 0 ? $"Approval Anomali  ({jumlah})" : "Approval Anomali";
+            btnMenuApproval.ForeColor = jumlah > 0 ? Color.FromArgb(255, 209, 102) : Color.White;
+            return jumlah;
         }
 
         private void SetActiveMenu(Button activeButton)
@@ -384,7 +411,9 @@ namespace TimbangCrop.Views
 
         private void btnMenuApproval_Click(object sender, EventArgs e)
         {
-            OpenChildForm(new FormApprovalMandor(), btnMenuApproval, "Approval Anomali");
+            var formApproval = new FormApprovalMandor();
+            formApproval.KeputusanDisimpan += (s, args) => RefreshNotifikasiAnomali();
+            OpenChildForm(formApproval, btnMenuApproval, "Approval Anomali");
         }
 
         private void btnMenuRekap_Click(object sender, EventArgs e)
