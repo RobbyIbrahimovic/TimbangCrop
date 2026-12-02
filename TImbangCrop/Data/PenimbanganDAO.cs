@@ -17,7 +17,7 @@ namespace TimbangCrop.Data
             cmd.Parameters.AddWithValue("id", p.IdPenerimaan);
             cmd.Parameters.AddWithValue("sj", p.NoSuratJalan);
             cmd.Parameters.AddWithValue("driver", p.NamaDriver);
-            cmd.Parameters.AddWithValue("asal", p.AsalLahan);
+            cmd.Parameters.AddWithValue("asal", (object?)p.AsalLahan ?? DBNull.Value);
             cmd.Parameters.AddWithValue("kom", p.IdKomoditas);
             cmd.Parameters.AddWithValue("berat", p.BeratSuratJalan);
             cmd.Parameters.AddWithValue("tgl", p.Tanggal);
@@ -74,6 +74,42 @@ namespace TimbangCrop.Data
             var dt = new DataTable();
             da.Fill(dt);
             return dt;
+        }
+
+        public static void SimpanKomoditas(Komoditas komoditas)
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            const string sql = "INSERT INTO komoditas (id_komoditas, nama_komoditas, toleransi_persen) " +
+                               "VALUES (@id, @nama, @toleransi)";
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", komoditas.IdKomoditas);
+            cmd.Parameters.AddWithValue("nama", komoditas.NamaKomoditas);
+            cmd.Parameters.AddWithValue("toleransi", komoditas.ToleransiPersen);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void UpdateKomoditas(Komoditas komoditas)
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            const string sql = "UPDATE komoditas SET nama_komoditas = @nama, toleransi_persen = @toleransi " +
+                               "WHERE id_komoditas = @id";
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", komoditas.IdKomoditas);
+            cmd.Parameters.AddWithValue("nama", komoditas.NamaKomoditas);
+            cmd.Parameters.AddWithValue("toleransi", komoditas.ToleransiPersen);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void HapusKomoditas(string idKomoditas)
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            const string sql = "DELETE FROM komoditas WHERE id_komoditas = @id";
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("id", idKomoditas);
+            cmd.ExecuteNonQuery();
         }
 
         public static DataTable GetAntreanPenerimaan()

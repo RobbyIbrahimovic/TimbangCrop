@@ -130,9 +130,9 @@ namespace TimbangCrop.Views
             txtCari.Font = new Font("Segoe UI", 10F);
             txtCari.Location = new Point(445, 33);
             txtCari.Name = "txtCari";
+            txtCari.PlaceholderText = "Cari No. Surat Jalan / ID...";
             txtCari.Size = new Size(310, 30);
             txtCari.TabIndex = 4;
-            txtCari.PlaceholderText = "Cari No. Surat Jalan / ID...";
             // 
             // btnCari
             // 
@@ -278,6 +278,7 @@ namespace TimbangCrop.Views
             Controls.Add(dgvRiwayat);
             Name = "FormRiwayatLog";
             Text = "TimbangCrop - Riwayat Log Penimbangan";
+            Load += FormRiwayatLog_Load;
             pnlFilter.ResumeLayout(false);
             pnlFilter.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)dgvRiwayat).EndInit();
@@ -384,6 +385,11 @@ namespace TimbangCrop.Views
 
         private void dgvRiwayat_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
+        }
+
+        private void FormRiwayatLog_Load(object sender, EventArgs e)
+        {
+
         }
     }
 }

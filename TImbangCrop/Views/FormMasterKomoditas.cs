@@ -1,6 +1,10 @@
 ﻿using System;
+using System.Data;
 using System.Drawing;
+using System.Globalization;
 using System.Windows.Forms;
+using TimbangCrop.Data;
+using TimbangCrop.Models;
 
 namespace TimbangCrop.Views
 {
@@ -13,8 +17,6 @@ namespace TimbangCrop.Views
         private TextBox txtNama = null!;
         private Label lblToleransi = null!;
         private TextBox txtToleransi = null!;
-        private Label lblKeterangan = null!;
-        private TextBox txtKeterangan = null!;
         private Button btnTambah = null!;
         private Button btnUpdate = null!;
         private Button btnHapus = null!;
@@ -22,14 +24,12 @@ namespace TimbangCrop.Views
         private DataGridViewTextBoxColumn colKode = null!;
         private DataGridViewTextBoxColumn colNama = null!;
         private DataGridViewTextBoxColumn colToleransi = null!;
-        private DataGridViewTextBoxColumn colKet = null!;
+        private string? _selectedId;
 
         public FormMasterKomoditas()
         {
             InitializeComponent();
-            dgvKomoditas.Rows.Add("KMD-01", "Edamame Segar (Export Grade)", "2.0%", "Kualitas ekspor beku, susut maksimal 2%");
-            dgvKomoditas.Rows.Add("KMD-02", "Okra Hijau", "2.5%", "Sortir grade A/B, toleransi susut 2.5%");
-            dgvKomoditas.Rows.Add("KMD-03", "Okra Merah", "3.0%", "Komoditas musiman, toleransi susut 3%");
+            LoadKomoditas();
         }
 
         private void InitializeComponent()
@@ -42,8 +42,6 @@ namespace TimbangCrop.Views
             txtNama = new TextBox();
             lblToleransi = new Label();
             txtToleransi = new TextBox();
-            lblKeterangan = new Label();
-            txtKeterangan = new TextBox();
             btnTambah = new Button();
             btnUpdate = new Button();
             btnHapus = new Button();
@@ -51,7 +49,6 @@ namespace TimbangCrop.Views
             colKode = new DataGridViewTextBoxColumn();
             colNama = new DataGridViewTextBoxColumn();
             colToleransi = new DataGridViewTextBoxColumn();
-            colKet = new DataGridViewTextBoxColumn();
             gbFormKomoditas.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvKomoditas).BeginInit();
             SuspendLayout();
@@ -65,8 +62,6 @@ namespace TimbangCrop.Views
             gbFormKomoditas.Controls.Add(txtNama);
             gbFormKomoditas.Controls.Add(lblToleransi);
             gbFormKomoditas.Controls.Add(txtToleransi);
-            gbFormKomoditas.Controls.Add(lblKeterangan);
-            gbFormKomoditas.Controls.Add(txtKeterangan);
             gbFormKomoditas.Controls.Add(btnTambah);
             gbFormKomoditas.Controls.Add(btnUpdate);
             gbFormKomoditas.Controls.Add(btnHapus);
@@ -77,7 +72,8 @@ namespace TimbangCrop.Views
             gbFormKomoditas.Size = new Size(360, 495);
             gbFormKomoditas.TabIndex = 0;
             gbFormKomoditas.TabStop = false;
-            gbFormKomoditas.Text = " Kelola Komoditas & Toleransi ";
+            gbFormKomoditas.Text = " Kelola Komoditas dan Toleransi ";
+            gbFormKomoditas.Enter += gbFormKomoditas_Enter;
             // 
             // lblKode
             // 
@@ -97,7 +93,6 @@ namespace TimbangCrop.Views
             txtKode.Name = "txtKode";
             txtKode.Size = new Size(320, 30);
             txtKode.TabIndex = 1;
-            txtKode.Text = "KMD-04";
             // 
             // lblNama
             // 
@@ -117,7 +112,6 @@ namespace TimbangCrop.Views
             txtNama.Name = "txtNama";
             txtNama.Size = new Size(320, 30);
             txtNama.TabIndex = 3;
-            txtNama.Text = "Buncis Kenya";
             // 
             // lblToleransi
             // 
@@ -137,28 +131,6 @@ namespace TimbangCrop.Views
             txtToleransi.Name = "txtToleransi";
             txtToleransi.Size = new Size(320, 30);
             txtToleransi.TabIndex = 5;
-            txtToleransi.Text = "2.5";
-            // 
-            // lblKeterangan
-            // 
-            lblKeterangan.AutoSize = true;
-            lblKeterangan.Font = new Font("Segoe UI", 9.5F);
-            lblKeterangan.ForeColor = Color.FromArgb(33, 37, 41);
-            lblKeterangan.Location = new Point(20, 235);
-            lblKeterangan.Name = "lblKeterangan";
-            lblKeterangan.Size = new Size(200, 21);
-            lblKeterangan.TabIndex = 6;
-            lblKeterangan.Text = "Standar Mutu / Keterangan:";
-            // 
-            // txtKeterangan
-            // 
-            txtKeterangan.Font = new Font("Segoe UI", 10F);
-            txtKeterangan.Location = new Point(20, 259);
-            txtKeterangan.Multiline = true;
-            txtKeterangan.Name = "txtKeterangan";
-            txtKeterangan.Size = new Size(320, 75);
-            txtKeterangan.TabIndex = 7;
-            txtKeterangan.Text = "Sortir segar harian pabrik";
             // 
             // btnTambah
             // 
@@ -167,10 +139,10 @@ namespace TimbangCrop.Views
             btnTambah.FlatStyle = FlatStyle.Flat;
             btnTambah.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             btnTambah.ForeColor = Color.White;
-            btnTambah.Location = new Point(20, 355);
+            btnTambah.Location = new Point(20, 240);
             btnTambah.Name = "btnTambah";
             btnTambah.Size = new Size(320, 38);
-            btnTambah.TabIndex = 8;
+            btnTambah.TabIndex = 6;
             btnTambah.Text = "+ TAMBAH KOMODITAS BARU";
             btnTambah.UseVisualStyleBackColor = false;
             btnTambah.Click += btnTambah_Click;
@@ -182,11 +154,11 @@ namespace TimbangCrop.Views
             btnUpdate.FlatStyle = FlatStyle.Flat;
             btnUpdate.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             btnUpdate.ForeColor = Color.White;
-            btnUpdate.Location = new Point(20, 402);
+            btnUpdate.Location = new Point(20, 284);
             btnUpdate.Name = "btnUpdate";
-            btnUpdate.Size = new Size(155, 38);
-            btnUpdate.TabIndex = 9;
-            btnUpdate.Text = "SIMPAN UBAH";
+            btnUpdate.Size = new Size(320, 38);
+            btnUpdate.TabIndex = 7;
+            btnUpdate.Text = "SIMPAN PERUBAHAN";
             btnUpdate.UseVisualStyleBackColor = false;
             btnUpdate.Click += btnUpdate_Click;
             // 
@@ -197,10 +169,10 @@ namespace TimbangCrop.Views
             btnHapus.FlatStyle = FlatStyle.Flat;
             btnHapus.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
             btnHapus.ForeColor = Color.White;
-            btnHapus.Location = new Point(185, 402);
+            btnHapus.Location = new Point(20, 328);
             btnHapus.Name = "btnHapus";
-            btnHapus.Size = new Size(155, 38);
-            btnHapus.TabIndex = 10;
+            btnHapus.Size = new Size(320, 38);
+            btnHapus.TabIndex = 8;
             btnHapus.Text = "HAPUS";
             btnHapus.UseVisualStyleBackColor = false;
             btnHapus.Click += btnHapus_Click;
@@ -220,7 +192,7 @@ namespace TimbangCrop.Views
             dataGridViewCellStyle1.WrapMode = DataGridViewTriState.True;
             dgvKomoditas.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle1;
             dgvKomoditas.ColumnHeadersHeight = 44;
-            dgvKomoditas.Columns.AddRange(new DataGridViewColumn[] { colKode, colNama, colToleransi, colKet });
+            dgvKomoditas.Columns.AddRange(new DataGridViewColumn[] { colKode, colNama, colToleransi });
             dgvKomoditas.EnableHeadersVisualStyles = false;
             dgvKomoditas.Font = new Font("Segoe UI", 9.5F);
             dgvKomoditas.Location = new Point(400, 28);
@@ -259,14 +231,6 @@ namespace TimbangCrop.Views
             colToleransi.Name = "colToleransi";
             colToleransi.ReadOnly = true;
             // 
-            // colKet
-            // 
-            colKet.FillWeight = 150F;
-            colKet.HeaderText = "Keterangan";
-            colKet.MinimumWidth = 6;
-            colKet.Name = "colKet";
-            colKet.ReadOnly = true;
-            // 
             // FormMasterKomoditas
             // 
             BackColor = Color.FromArgb(244, 247, 245);
@@ -275,6 +239,7 @@ namespace TimbangCrop.Views
             Controls.Add(dgvKomoditas);
             Name = "FormMasterKomoditas";
             Text = "TimbangCrop - Master Data Komoditas";
+            Paint += FormMasterKomoditas_Paint;
             gbFormKomoditas.ResumeLayout(false);
             gbFormKomoditas.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)dgvKomoditas).EndInit();
@@ -286,42 +251,149 @@ namespace TimbangCrop.Views
             if (e.RowIndex >= 0)
             {
                 var row = dgvKomoditas.Rows[e.RowIndex];
-                txtKode.Text = row.Cells["colKode"].Value?.ToString() ?? "";
+                _selectedId = row.Cells["colKode"].Value?.ToString();
+                txtKode.Text = _selectedId ?? "";
                 txtNama.Text = row.Cells["colNama"].Value?.ToString() ?? "";
                 txtToleransi.Text = (row.Cells["colToleransi"].Value?.ToString() ?? "").Replace("%", "");
-                txtKeterangan.Text = row.Cells["colKet"].Value?.ToString() ?? "";
             }
         }
 
         private void btnTambah_Click(object sender, EventArgs e)
         {
-            dgvKomoditas.Rows.Add(txtKode.Text.Trim(), txtNama.Text.Trim(), txtToleransi.Text.Trim() + "%", txtKeterangan.Text.Trim());
-            MessageBox.Show("Komoditas baru berhasil ditambahkan!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (!TryReadInput(out Komoditas komoditas)) return;
+
+            try
+            {
+                PenimbanganDAO.SimpanKomoditas(komoditas);
+                LoadKomoditas();
+                ClearInput();
+                MessageBox.Show("Komoditas baru berhasil ditambahkan ke database!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal menambahkan komoditas:\n" + ex.Message, "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void btnUpdate_Click(object sender, EventArgs e)
         {
-            if (dgvKomoditas.CurrentRow != null)
+            if (!TryReadInput(out Komoditas komoditas) || string.IsNullOrWhiteSpace(_selectedId)) return;
+
+            try
             {
-                dgvKomoditas.CurrentRow.Cells["colKode"].Value = txtKode.Text.Trim();
-                dgvKomoditas.CurrentRow.Cells["colNama"].Value = txtNama.Text.Trim();
-                dgvKomoditas.CurrentRow.Cells["colToleransi"].Value = txtToleransi.Text.Trim() + "%";
-                dgvKomoditas.CurrentRow.Cells["colKet"].Value = txtKeterangan.Text.Trim();
+                komoditas.IdKomoditas = _selectedId;
+                PenimbanganDAO.UpdateKomoditas(komoditas);
+                LoadKomoditas();
+                ClearInput();
                 MessageBox.Show("Data komoditas diperbarui!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal memperbarui komoditas:\n" + ex.Message, "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
         private void btnHapus_Click(object sender, EventArgs e)
         {
-            if (dgvKomoditas.CurrentRow != null)
+            if (string.IsNullOrWhiteSpace(_selectedId))
             {
-                dgvKomoditas.Rows.Remove(dgvKomoditas.CurrentRow);
-                MessageBox.Show("Komoditas dihapus!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show("Pilih komoditas yang ingin dihapus terlebih dahulu.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
             }
+
+            if (MessageBox.Show("Hapus komoditas terpilih?", "Konfirmasi", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
+            try
+            {
+                PenimbanganDAO.HapusKomoditas(_selectedId);
+                LoadKomoditas();
+                ClearInput();
+                MessageBox.Show("Komoditas dihapus dari database!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal menghapus komoditas:\n" + ex.Message, "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void LoadKomoditas()
+        {
+            try
+            {
+                DataTable data = PenimbanganDAO.GetKomoditas();
+                dgvKomoditas.Rows.Clear();
+
+                foreach (DataRow row in data.Rows)
+                {
+                    dgvKomoditas.Rows.Add(
+                        row["id_komoditas"],
+                        row["nama_komoditas"],
+                        $"{Convert.ToDouble(row["toleransi_persen"]):0.##}%");
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal memuat data komoditas:\n" + ex.Message, "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private bool TryReadInput(out Komoditas komoditas)
+        {
+            komoditas = new Komoditas();
+            string id = txtKode.Text.Trim();
+            string nama = txtNama.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(nama))
+            {
+                MessageBox.Show("Kode dan nama komoditas wajib diisi.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
+            if (!double.TryParse(txtToleransi.Text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out double toleransi) || toleransi < 0 || toleransi > 100)
+            {
+                MessageBox.Show("Toleransi harus berupa angka antara 0 sampai 100.", "Validasi Input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
+            komoditas.IdKomoditas = id;
+            komoditas.NamaKomoditas = nama;
+            komoditas.ToleransiPersen = toleransi;
+            return true;
+        }
+
+        private void ClearInput()
+        {
+            _selectedId = null;
+            txtKode.Clear();
+            txtNama.Clear();
+            txtToleransi.Clear();
+            dgvKomoditas.ClearSelection();
+        }
+
+        private void FormMasterKomoditas_Paint(object? sender, PaintEventArgs e)
+        {
+            using Pen pen = new Pen(Color.FromArgb(220, 232, 224), 2);
+            e.Graphics.DrawEllipse(pen, 860, -35, 130, 130);
+            e.Graphics.DrawEllipse(pen, 350, 440, 100, 100);
+            e.Graphics.DrawLine(pen, 365, 0, 470, 105);
+        }
+
+        private void gbFormKomoditas_Paint(object? sender, PaintEventArgs e)
+        {
+            using Pen pen = new Pen(Color.FromArgb(214, 233, 222), 2);
+            e.Graphics.DrawEllipse(pen, 70, 385, 70, 70);
+            e.Graphics.DrawEllipse(pen, 170, 390, 52, 52);
+            e.Graphics.DrawLine(pen, 55, 450, 245, 375);
         }
 
         private void dgvKomoditas_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
+        }
+
+        private void gbFormKomoditas_Enter(object sender, EventArgs e)
+        {
+
         }
     }
 }
