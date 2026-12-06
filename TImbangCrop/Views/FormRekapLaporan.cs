@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Drawing;
-using System.Drawing.Printing;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
@@ -27,7 +26,6 @@ namespace TimbangCrop.Views
         private DataGridViewTextBoxColumn colTotalNetto = null!;
         private DataGridViewTextBoxColumn colTotalSusut = null!;
         private Button btnExportCSV = null!;
-        private Button btnCetakPDF = null!;
         private Label lblSubAnomali = null!;
         private Label lblPeriode = null!;
         private ComboBox cmbPeriode = null!;
@@ -60,7 +58,6 @@ namespace TimbangCrop.Views
             colTotalNetto = new DataGridViewTextBoxColumn();
             colTotalSusut = new DataGridViewTextBoxColumn();
             btnExportCSV = new Button();
-            btnCetakPDF = new Button();
             lblSubAnomali = new Label();
             lblPeriode = new Label();
             cmbPeriode = new ComboBox();
@@ -246,28 +243,13 @@ namespace TimbangCrop.Views
             btnExportCSV.FlatStyle = FlatStyle.Flat;
             btnExportCSV.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnExportCSV.ForeColor = Color.White;
-            btnExportCSV.Location = new Point(510, 470);
+            btnExportCSV.Location = new Point(735, 470);
             btnExportCSV.Name = "btnExportCSV";
             btnExportCSV.Size = new Size(205, 42);
             btnExportCSV.TabIndex = 4;
             btnExportCSV.Text = "EXPORT REKAP (.CSV)";
             btnExportCSV.UseVisualStyleBackColor = false;
             btnExportCSV.Click += btnExportCSV_Click;
-            // 
-            // btnCetakPDF
-            // 
-            btnCetakPDF.BackColor = Color.FromArgb(27, 67, 50);
-            btnCetakPDF.FlatAppearance.BorderSize = 0;
-            btnCetakPDF.FlatStyle = FlatStyle.Flat;
-            btnCetakPDF.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCetakPDF.ForeColor = Color.White;
-            btnCetakPDF.Location = new Point(735, 470);
-            btnCetakPDF.Name = "btnCetakPDF";
-            btnCetakPDF.Size = new Size(205, 42);
-            btnCetakPDF.TabIndex = 5;
-            btnCetakPDF.Text = "CETAK REKAP";
-            btnCetakPDF.UseVisualStyleBackColor = false;
-            btnCetakPDF.Click += btnCetakPDF_Click;
             // 
             // lblPeriode
             // 
@@ -298,7 +280,6 @@ namespace TimbangCrop.Views
             Controls.Add(pnlCardAnomali);
             Controls.Add(dgvRekapKomoditas);
             Controls.Add(btnExportCSV);
-            Controls.Add(btnCetakPDF);
             Controls.Add(lblPeriode);
             Controls.Add(cmbPeriode);
             Name = "FormRekapLaporan";
@@ -372,7 +353,6 @@ namespace TimbangCrop.Views
 
             bool adaData = rekap != null && rekap.TotalTrip > 0;
             btnExportCSV.Enabled = adaData;
-            btnCetakPDF.Enabled = adaData;
         }
 
         private void btnExportCSV_Click(object? sender, EventArgs e)
@@ -396,91 +376,6 @@ namespace TimbangCrop.Views
             {
                 MessageBox.Show("Gagal menyimpan file:\n" + ex.Message, "Export Gagal", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-        }
-
-        private void btnCetakPDF_Click(object? sender, EventArgs e)
-        {
-            if (_rekapAktif == null) return;
-
-            using var doc = new PrintDocument();
-            doc.DocumentName = "Rekap Penerimaan Panen";
-            doc.PrintPage += CetakRekap;
-
-            using var preview = new PrintPreviewDialog
-            {
-                Document = doc,
-                Width = 900,
-                Height = 700,
-                Text = "Pratinjau Rekap Penerimaan TimbangCrop"
-            };
-            preview.ShowDialog(this);
-        }
-
-        private void CetakRekap(object? sender, PrintPageEventArgs e)
-        {
-            if (_rekapAktif == null || e.Graphics == null) return;
-
-            Graphics g = e.Graphics;
-            using var fJudul = new Font("Segoe UI", 14F, FontStyle.Bold);
-            using var fSub = new Font("Segoe UI", 10F);
-            using var fHead = new Font("Segoe UI", 9F, FontStyle.Bold);
-            using var fIsi = new Font("Segoe UI", 9F);
-
-            float kiri = e.MarginBounds.Left;
-            float lebar = e.MarginBounds.Width;
-            float y = e.MarginBounds.Top;
-
-            g.DrawString("REKAP PENERIMAAN HASIL PANEN", fJudul, Brushes.Black, kiri, y);
-            y += 30;
-            g.DrawString($"Periode: {_rekapAktif.NamaPeriode} ({_rekapAktif.TanggalDari:dd/MM/yyyy} - {_rekapAktif.TanggalSampai:dd/MM/yyyy})", fSub, Brushes.Black, kiri, y);
-            y += 20;
-            g.DrawString($"Dicetak: {DateTime.Now:dd/MM/yyyy HH:mm} oleh {AppCore.CurrentUser?.Nama ?? "-"}", fSub, Brushes.Black, kiri, y);
-            y += 35;
-
-            string[] header = { "Komoditas", "Trip", "Berat SJ (kg)", "Netto (kg)", "Susut (kg)", "Anomali" };
-            float[] porsi = { 0.30f, 0.08f, 0.17f, 0.17f, 0.16f, 0.12f };
-            float[] kolomX = new float[porsi.Length];
-            float x = kiri;
-            for (int i = 0; i < porsi.Length; i++) { kolomX[i] = x; x += porsi[i] * lebar; }
-
-            for (int i = 0; i < header.Length; i++) g.DrawString(header[i], fHead, Brushes.Black, kolomX[i], y);
-            y += 20;
-            g.DrawLine(Pens.Black, kiri, y, kiri + lebar, y);
-            y += 5;
-
-            foreach (var item in _rekapAktif.Items)
-            {
-                string[] isi =
-                {
-                    item.NamaKomoditas, item.JumlahTrip.ToString(), item.TotalBeratSuratJalan.ToString("N2"),
-                    item.TotalBeratNetto.ToString("N2"), item.TotalSusutKg.ToString("N2"), item.JumlahAnomali.ToString()
-                };
-                for (int i = 0; i < isi.Length; i++) g.DrawString(isi[i], fIsi, Brushes.Black, kolomX[i], y);
-                y += 20;
-            }
-
-            g.DrawLine(Pens.Black, kiri, y, kiri + lebar, y);
-            y += 5;
-            string[] total =
-            {
-                "TOTAL", _rekapAktif.TotalTrip.ToString(), _rekapAktif.TotalBeratSuratJalan.ToString("N2"),
-                _rekapAktif.TotalBeratNetto.ToString("N2"), _rekapAktif.TotalSusutKg.ToString("N2"), _rekapAktif.TotalAnomali.ToString()
-            };
-            for (int i = 0; i < total.Length; i++) g.DrawString(total[i], fHead, Brushes.Black, kolomX[i], y);
-            y += 35;
-
-            g.DrawString($"Transaksi normal: {_rekapAktif.TotalNormal} ({_rekapAktif.PersenNormal:F1}%)   |   " +
-                         $"Anomali: {_rekapAktif.TotalAnomali} ({_rekapAktif.PersenAnomali:F1}%)   |   " +
-                         $"Masih tertahan: {_rekapAktif.TotalTertahan}", fIsi, Brushes.Black, kiri, y);
-            y += 70;
-
-            g.DrawString("Mengetahui,", fSub, Brushes.Black, kiri + lebar - 200, y);
-            y += 70;
-            g.DrawString($"( {AppCore.CurrentUser?.Nama ?? "........................"} )", fSub, Brushes.Black, kiri + lebar - 200, y);
-            y += 18;
-            g.DrawString("Mandor", fSub, Brushes.Black, kiri + lebar - 200, y);
-
-            e.HasMorePages = false;
         }
     }
 }

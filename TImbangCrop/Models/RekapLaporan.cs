@@ -56,7 +56,6 @@ namespace TimbangCrop.Models
         public double TotalSusutKg => Math.Round(TotalBeratSuratJalan - TotalBeratNetto, 2);
         public int TotalAnomali => _items.Sum(i => i.JumlahAnomali);
         public int TotalTertahan => _items.Sum(i => i.JumlahTertahan);
-        public int TotalNormal => TotalTrip - TotalAnomali;
 
         public double PersenAnomali => TotalTrip > 0 ? Math.Round((double)TotalAnomali / TotalTrip * 100.0, 1) : 0;
         public double PersenNormal => TotalTrip > 0 ? Math.Round(100.0 - PersenAnomali, 1) : 0;
