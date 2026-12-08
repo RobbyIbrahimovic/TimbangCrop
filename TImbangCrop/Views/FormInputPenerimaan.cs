@@ -133,7 +133,6 @@ namespace TimbangCrop.Views
             txtNoSJ.Name = "txtNoSJ";
             txtNoSJ.Size = new Size(220, 25);
             txtNoSJ.TabIndex = 1;
-            txtNoSJ.Text = "SJ/MTR/2026-091";
             // 
             // lblTanggal
             // 
@@ -173,7 +172,6 @@ namespace TimbangCrop.Views
             txtSupplier.Name = "txtSupplier";
             txtSupplier.Size = new Size(220, 25);
             txtSupplier.TabIndex = 5;
-            txtSupplier.Text = "KT Tani Jaya Jember";
             // 
             // lblDriver
             // 
@@ -193,7 +191,6 @@ namespace TimbangCrop.Views
             txtDriver.Name = "txtDriver";
             txtDriver.Size = new Size(220, 25);
             txtDriver.TabIndex = 9;
-            txtDriver.Text = "Hendra Wijaya";
             // 
             // lblKomoditas
             // 
@@ -233,7 +230,6 @@ namespace TimbangCrop.Views
             txtEstimasiBerat.Name = "txtEstimasiBerat";
             txtEstimasiBerat.Size = new Size(220, 25);
             txtEstimasiBerat.TabIndex = 13;
-            txtEstimasiBerat.Text = "550";
             // 
             // btnSimpanSJ
             // 

@@ -106,7 +106,7 @@ namespace TimbangCrop.Views
             lblUserName.Name = "lblUserName";
             lblUserName.Size = new Size(210, 22);
             lblUserName.TabIndex = 0;
-            lblUserName.Text = "User: Budi Santoso";
+            lblUserName.Text = "User:";
             // 
             // lblUserRole
             // 
@@ -116,7 +116,7 @@ namespace TimbangCrop.Views
             lblUserRole.Name = "lblUserRole";
             lblUserRole.Size = new Size(210, 20);
             lblUserRole.TabIndex = 1;
-            lblUserRole.Text = "Role: MANDOR GUDANG";
+            lblUserRole.Text = "Role:";
             // 
             // btnMenuPenerimaan
             // 
@@ -308,7 +308,12 @@ namespace TimbangCrop.Views
 
         private void FormMainShell_Load(object sender, EventArgs e)
         {
-            User activeUser = AppCore.CurrentUser ?? new Mandor("USR-002", "Bima Mandor", "mandor1", "123");
+            User? activeUser = AppCore.CurrentUser;
+            if (activeUser == null)
+            {
+                Close();
+                return;
+            }
 
             lblUserName.Text = "User: " + activeUser.Nama;
             lblUserRole.Text = "Role: " + (activeUser is Mandor ? "MANDOR" : "PEKERJA");

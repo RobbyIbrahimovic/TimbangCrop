@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
@@ -35,6 +36,7 @@ namespace TimbangCrop.Views
         public FormPenimbangan()
         {
             InitializeComponent();
+            MuatKomoditas();
         }
 
         private void InitializeComponent()
@@ -141,7 +143,6 @@ namespace TimbangCrop.Views
             // 
             cmbKomoditas.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbKomoditas.Font = new Font("Segoe UI", 10F);
-            cmbKomoditas.Items.AddRange(new object[] { "Edamame Segar (Tol. 2%)", "Okra Hijau (Tol. 2.5%)", "Okra Merah (Tol. 3%)" });
             cmbKomoditas.Location = new Point(190, 138);
             cmbKomoditas.Name = "cmbKomoditas";
             cmbKomoditas.Size = new Size(225, 31);
@@ -365,24 +366,33 @@ namespace TimbangCrop.Views
 
         private double GetToleransiKomoditas()
         {
-            return cmbKomoditas.SelectedIndex switch
-            {
-                0 => 2.0,
-                1 => 2.5,
-                2 => 3.0,
-                _ => 2.0
-            };
+            if (cmbKomoditas.SelectedItem is DataRowView row && row.Row.Table.Columns.Contains("toleransi_persen"))
+                return Convert.ToDouble(row["toleransi_persen"]);
+
+            return 0;
         }
 
         private string GetIdKomoditas()
         {
-            return cmbKomoditas.SelectedIndex switch
+            return cmbKomoditas.SelectedValue?.ToString() ?? "";
+        }
+
+        private void MuatKomoditas()
+        {
+            try
             {
-                0 => "KOM-001",
-                1 => "KOM-002",
-                2 => "KOM-003",
-                _ => "KOM-001"
-            };
+                DataTable data = PenimbanganDAO.GetKomoditas();
+                cmbKomoditas.DisplayMember = "nama_komoditas";
+                cmbKomoditas.ValueMember = "id_komoditas";
+                cmbKomoditas.DataSource = data;
+                cmbKomoditas.SelectedIndex = -1;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal memuat komoditas dari database:\n" + ex.Message,
+                    "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                cmbKomoditas.DataSource = null;
+            }
         }
 
         private void HitungDanValidasi()

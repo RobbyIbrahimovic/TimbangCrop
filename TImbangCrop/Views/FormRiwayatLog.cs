@@ -99,7 +99,6 @@ namespace TimbangCrop.Views
             // 
             cmbFilterKomoditas.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbFilterKomoditas.Font = new Font("Segoe UI", 9.5F);
-            cmbFilterKomoditas.Items.AddRange(new object[] { "Semua Komoditas", "Edamame Segar", "Okra Hijau", "Okra Merah" });
             cmbFilterKomoditas.Location = new Point(20, 34);
             cmbFilterKomoditas.Name = "cmbFilterKomoditas";
             cmbFilterKomoditas.Size = new Size(200, 29);
