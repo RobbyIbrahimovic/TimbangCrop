@@ -10,5 +10,10 @@ namespace TimbangCrop.Controllers
             string idLog = "LOG-" + DateTime.Now.Ticks.ToString().Substring(10);
             PenimbanganDAO.SimpanLog(idLog, idTimbangan, status, pesanDetail);
         }
+
+        public void UpdateTransactionStatus(string idTimbangan, string status, string pesanDetail)
+        {
+            PenimbanganDAO.UpdateLogTerakhir(idTimbangan, status, pesanDetail);
+        }
     }
 }

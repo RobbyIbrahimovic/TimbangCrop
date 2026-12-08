@@ -11,9 +11,11 @@ namespace TimbangCrop.Views
 {
     public class FormPenimbangan : Form
     {
+        private readonly ILogAuditor _logger = new TransactionLogger();
+
         private GroupBox gbSuratJalan;
         private Label lblNoSJ;
-        private TextBox txtNoSJ;
+        private ComboBox txtNoSJ;
         private Label lblDriver;
         private TextBox txtDriver;
         private Label lblKomoditas;
@@ -32,10 +34,12 @@ namespace TimbangCrop.Views
         private Label lblAlertStatus;
         private Label lblAlertDetail;
         private Button btnSimpan;
+        private DataTable _penerimaanMenunggu;
 
         public FormPenimbangan()
         {
             InitializeComponent();
+            MuatPenerimaanMenunggu();
             MuatKomoditas();
         }
 
@@ -43,7 +47,7 @@ namespace TimbangCrop.Views
         {
             gbSuratJalan = new GroupBox();
             lblNoSJ = new Label();
-            txtNoSJ = new TextBox();
+            txtNoSJ = new ComboBox();
             lblDriver = new Label();
             txtDriver = new TextBox();
             lblKomoditas = new Label();
@@ -101,12 +105,13 @@ namespace TimbangCrop.Views
             // 
             // txtNoSJ
             // 
+            txtNoSJ.DropDownStyle = ComboBoxStyle.DropDownList;
             txtNoSJ.Font = new Font("Segoe UI", 10.5F);
             txtNoSJ.Location = new Point(190, 38);
             txtNoSJ.Name = "txtNoSJ";
             txtNoSJ.Size = new Size(225, 31);
             txtNoSJ.TabIndex = 1;
-            txtNoSJ.PlaceholderText = "Masukkan no. surat jalan";
+            txtNoSJ.SelectedIndexChanged += txtNoSJ_SelectedIndexChanged;
             // 
             // lblDriver
             // 
@@ -127,6 +132,7 @@ namespace TimbangCrop.Views
             txtDriver.Size = new Size(225, 31);
             txtDriver.TabIndex = 3;
             txtDriver.PlaceholderText = "Masukkan nama driver";
+            txtDriver.ReadOnly = true;
             // 
             // lblKomoditas
             // 
@@ -331,7 +337,6 @@ namespace TimbangCrop.Views
 
         private void FormPenimbangan_Load(object sender, EventArgs e)
         {
-            cmbKomoditas.SelectedIndex = -1;
             ResetStatusAwal();
         }
 
@@ -392,6 +397,59 @@ namespace TimbangCrop.Views
                 MessageBox.Show("Gagal memuat komoditas dari database:\n" + ex.Message,
                     "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 cmbKomoditas.DataSource = null;
+            }
+        }
+
+        private void MuatPenerimaanMenunggu()
+        {
+            try
+            {
+                _penerimaanMenunggu = PenimbanganDAO.GetPenerimaanBelumDitimbang();
+                if (_penerimaanMenunggu == null || _penerimaanMenunggu.Rows.Count == 0)
+                {
+                    txtNoSJ.DataSource = null;
+                    txtDriver.Clear();
+                    txtBeratSJ.Clear();
+                    cmbKomoditas.SelectedIndex = -1;
+                    cmbKomoditas.Enabled = false;
+                    ResetStatusAwal();
+                    return;
+                }
+
+                txtNoSJ.DisplayMember = "no_surat_jalan";
+                txtNoSJ.ValueMember = "id_penerimaan";
+                txtNoSJ.DataSource = _penerimaanMenunggu;
+                txtNoSJ.SelectedIndex = -1;
+                cmbKomoditas.Enabled = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal memuat data penerimaan menunggu:\n" + ex.Message,
+                    "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void txtNoSJ_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (txtNoSJ.SelectedIndex < 0)
+                return;
+
+            try
+            {
+                DataRow selectedRow = ((DataRowView)txtNoSJ.SelectedItem).Row;
+                txtDriver.Text = selectedRow["nama_driver"].ToString();
+                txtBeratSJ.Text = Convert.ToDouble(selectedRow["berat_surat_jalan"]).ToString("0.00");
+                string idKomoditas = selectedRow["id_komoditas"].ToString();
+
+                cmbKomoditas.SelectedValue = idKomoditas;
+                cmbKomoditas.Enabled = false;
+                txtDriver.ReadOnly = true;
+                txtBeratSJ.ReadOnly = true;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal memuat data penerimaan terpilih:\n" + ex.Message,
+                    "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -458,45 +516,41 @@ namespace TimbangCrop.Views
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(txtNoSJ.Text) || string.IsNullOrWhiteSpace(txtDriver.Text))
+                // Pastikan penerimaan sudah dipilih
+                if (txtNoSJ.SelectedIndex < 0 || txtNoSJ.SelectedValue == null || txtNoSJ.SelectedValue == DBNull.Value)
                 {
-                    MessageBox.Show("No. Surat Jalan dan Nama Driver wajib diisi.", "Validasi Input",
+                    MessageBox.Show("Silakan pilih data penerimaan terlebih dahulu.", "Validasi Input",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                if (cmbKomoditas.SelectedIndex < 0)
-                {
-                    MessageBox.Show("Silakan pilih komoditas terlebih dahulu.", "Validasi Input",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                if (!TryParseNumber(txtBeratSJ.Text, out double beratSJ) ||
-                    !TryParseNumber(txtGross.Text, out double gross) ||
+                // Validasi input Gross dan Tara
+                if (!TryParseNumber(txtGross.Text, out double gross) ||
                     !TryParseNumber(txtTara.Text, out double tara))
                 {
-                    MessageBox.Show("Pastikan Berat Surat Jalan, Gross, dan Tara berupa angka yang valid.", "Validasi Input",
+                    MessageBox.Show("Pastikan Gross dan Tara berupa angka yang valid.", "Validasi Input",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
-                string uniqueSuffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
-                string idPenerimaan = $"PNR-{DateTime.Now:yyyyMMdd}-{uniqueSuffix}";
-                string idTimbangan = $"TRX-{DateTime.Now:yyyyMMdd-HHmmss}-{uniqueSuffix}";
-                string idKomoditas = GetIdKomoditas();
-
-                var penerimaan = new PenerimaanBarang
+                // Pastikan Gross >= Tara
+                if (gross < tara)
                 {
-                    IdPenerimaan = idPenerimaan,
-                    NoSuratJalan = txtNoSJ.Text.Trim(),
-                    NamaDriver = txtDriver.Text.Trim(),
-                    IdKomoditas = idKomoditas,
-                    BeratSuratJalan = beratSJ,
-                    Tanggal = DateTime.Now
-                };
-                PenimbanganDAO.SimpanPenerimaan(penerimaan);
+                    MessageBox.Show("Gross tidak boleh kurang dari Tara.", "Validasi Input",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
+                // Ambil data id_penerimaan yang dipilih
+                string idPenerimaan = Convert.ToString(txtNoSJ.SelectedValue) ?? "";
+                DataRow selectedReception = ((DataRowView)txtNoSJ.SelectedItem).Row;
+                string idTimbanganLama = selectedReception.IsNull("id_timbangan_aktif")
+                    ? ""
+                    : selectedReception["id_timbangan_aktif"].ToString() ?? "";
+                bool menimpaTransaksi = !string.IsNullOrWhiteSpace(idTimbanganLama);
+                string idTimbangan = menimpaTransaksi
+                    ? idTimbanganLama
+                    : $"TRX-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
                 var timbang = new Penimbangan
                 {
                     IdTimbangan = idTimbangan,
@@ -504,20 +558,47 @@ namespace TimbangCrop.Views
                     BeratKotor = gross,
                     BeratTara = tara
                 };
-                PenimbanganDAO.SimpanPenimbangan(timbang);
-
                 double toleransi = GetToleransiKomoditas();
                 IVerificationValidator validator = new PercentageToleranceValidator();
+                if (!TryParseNumber(txtBeratSJ.Text, out double beratSJ) || beratSJ <= 0)
+                {
+                    MessageBox.Show("Berat Surat Jalan tidak valid.", "Validasi Input",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
                 VerificationResult hasil = timbang.EksekusiValidasi(validator, beratSJ, toleransi);
+
+                if (menimpaTransaksi)
+                    PenimbanganDAO.UpdatePenimbangan(timbang);
+                else
+                    PenimbanganDAO.SimpanPenimbangan(timbang);
 
                 string status = hasil.IsValid ? "AMAN" : "ANOMALI";
 
-                ILogAuditor logger = new TransactionLogger();
-                logger.LogTransaction(idTimbangan, status, $"{txtNoSJ.Text.Trim()} | Netto: {timbang.BeratNetto:F2} kg | {hasil.Pesan}");
+                string pesanLog = $"{DateTime.Now:G} - Timbangan ID: {idTimbangan}, Status: {status}, Netto: {timbang.BeratNetto:F2} kg, Toleransi: ±{toleransi:F1}%, Selisih: {hasil.PersentaseDeviasi:F2}%, Ket: {hasil.Pesan}";
+                if (menimpaTransaksi)
+                    _logger.UpdateTransactionStatus(idTimbangan, status, pesanLog);
+                else
+                    _logger.LogTransaction(idTimbangan, status, pesanLog);
 
-                MessageBox.Show($"Log Penimbangan berhasil disimpan!\nID: {idTimbangan}\nStatus: {status}\n{hasil.Pesan}",
+                // Update status mandor jika diperlukan
+                // ... (kode update status mandor tetap dipertahankan)
+
+                MessageBox.Show($"Data penimbangan berhasil {(menimpaTransaksi ? "diperbarui" : "disimpan")}!\nID: {idTimbangan}\nStatus: {status}\n{hasil.Pesan}",
                     "Berhasil", MessageBoxButtons.OK,
                     hasil.IsValid ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+
+                // Muat ulang data penerimaan menunggu untuk menghapus yang sudah ditimbang
+                MuatPenerimaanMenunggu();
+
+                // Reset txtNoSJ untuk pemilihan berikutnya
+                txtNoSJ.Enabled = true;
+                txtNoSJ.SelectedIndex = -1;
+
+                // Kosongkan field Gross dan Tara setelah simpan
+                txtGross.Text = "0.00";
+                txtTara.Text = "0.00";
             }
             catch (Exception ex)
             {

@@ -19,7 +19,6 @@ namespace TimbangCrop.Views
         private TextBox txtToleransi = null!;
         private Button btnTambah = null!;
         private Button btnUpdate = null!;
-        private Button btnHapus = null!;
         private DataGridView dgvKomoditas = null!;
         private DataGridViewTextBoxColumn colKode = null!;
         private DataGridViewTextBoxColumn colNama = null!;
@@ -44,7 +43,6 @@ namespace TimbangCrop.Views
             txtToleransi = new TextBox();
             btnTambah = new Button();
             btnUpdate = new Button();
-            btnHapus = new Button();
             dgvKomoditas = new DataGridView();
             colKode = new DataGridViewTextBoxColumn();
             colNama = new DataGridViewTextBoxColumn();
@@ -64,7 +62,6 @@ namespace TimbangCrop.Views
             gbFormKomoditas.Controls.Add(txtToleransi);
             gbFormKomoditas.Controls.Add(btnTambah);
             gbFormKomoditas.Controls.Add(btnUpdate);
-            gbFormKomoditas.Controls.Add(btnHapus);
             gbFormKomoditas.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
             gbFormKomoditas.ForeColor = Color.FromArgb(27, 67, 50);
             gbFormKomoditas.Location = new Point(20, 20);
@@ -161,21 +158,6 @@ namespace TimbangCrop.Views
             btnUpdate.Text = "SIMPAN PERUBAHAN";
             btnUpdate.UseVisualStyleBackColor = false;
             btnUpdate.Click += btnUpdate_Click;
-            // 
-            // btnHapus
-            // 
-            btnHapus.BackColor = Color.FromArgb(214, 40, 40);
-            btnHapus.FlatAppearance.BorderSize = 0;
-            btnHapus.FlatStyle = FlatStyle.Flat;
-            btnHapus.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            btnHapus.ForeColor = Color.White;
-            btnHapus.Location = new Point(20, 328);
-            btnHapus.Name = "btnHapus";
-            btnHapus.Size = new Size(320, 38);
-            btnHapus.TabIndex = 8;
-            btnHapus.Text = "HAPUS";
-            btnHapus.UseVisualStyleBackColor = false;
-            btnHapus.Click += btnHapus_Click;
             // 
             // dgvKomoditas
             // 
@@ -290,30 +272,6 @@ namespace TimbangCrop.Views
             catch (Exception ex)
             {
                 MessageBox.Show("Gagal memperbarui komoditas:\n" + ex.Message, "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void btnHapus_Click(object sender, EventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(_selectedId))
-            {
-                MessageBox.Show("Pilih komoditas yang ingin dihapus terlebih dahulu.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (MessageBox.Show("Hapus komoditas terpilih?", "Konfirmasi", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
-                return;
-
-            try
-            {
-                PenimbanganDAO.HapusKomoditas(_selectedId);
-                LoadKomoditas();
-                ClearInput();
-                MessageBox.Show("Komoditas dihapus dari database!", "Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Gagal menghapus komoditas:\n" + ex.Message, "Error Database", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

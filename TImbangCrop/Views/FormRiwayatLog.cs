@@ -36,7 +36,6 @@ namespace TimbangCrop.Views
         public FormRiwayatLog()
         {
             InitializeComponent();
-            cmbFilterKomoditas.SelectedIndex = 0;
             cmbFilterStatus.SelectedIndex = 0;
             LoadRiwayat();
         }
@@ -288,7 +287,7 @@ namespace TimbangCrop.Views
         {
             try
             {
-                _semuaLog = LogPenimbanganDAO.GetRiwayat();
+                _semuaLog = LogPenimbanganDAO.GetRiwayat() ?? new List<LogPenimbangan>();
             }
             catch (Exception ex)
             {
@@ -308,13 +307,17 @@ namespace TimbangCrop.Views
             cmbFilterKomoditas.Items.Add("Semua Komoditas");
             foreach (string nama in _semuaLog
                          .Select(l => l.NamaKomoditas)
-                         .Where(n => n != "-")
+                         .Where(n => !string.IsNullOrWhiteSpace(n) && n != "-")
                          .Distinct()
                          .OrderBy(n => n))
             {
                 cmbFilterKomoditas.Items.Add(nama);
             }
-            cmbFilterKomoditas.SelectedIndex = 0;
+
+            if (cmbFilterKomoditas.Items.Count > 0)
+            {
+                cmbFilterKomoditas.SelectedIndex = 0;
+            }
         }
 
         private void TampilkanData()

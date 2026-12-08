@@ -319,7 +319,7 @@ namespace TimbangCrop.Views
 
             try
             {
-                _logger.LogTransaction(_selectedId, statusBaru, pesan);
+                _logger.UpdateTransactionStatus(_selectedId, statusBaru, pesan);
             }
             catch (Exception ex)
             {

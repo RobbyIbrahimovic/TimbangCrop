@@ -11,6 +11,15 @@ namespace TimbangCrop.Data
         {
             using var conn = DatabaseHelper.GetConnection();
             conn.Open();
+
+            const string cekSql = "SELECT EXISTS (SELECT 1 FROM penerimaan_barang WHERE no_surat_jalan = @sj)";
+            using (var cekCmd = new NpgsqlCommand(cekSql, conn))
+            {
+                cekCmd.Parameters.AddWithValue("sj", p.NoSuratJalan);
+                if ((bool)cekCmd.ExecuteScalar()!)
+                    throw new InvalidOperationException("Nomor Surat Jalan sudah terdaftar.");
+            }
+
             string sql = "INSERT INTO penerimaan_barang (id_penerimaan, no_surat_jalan, nama_driver, asal_lahan, id_komoditas, berat_surat_jalan, tanggal) " +
                          "VALUES (@id, @sj, @driver, @asal, @kom, @berat, @tgl)";
             using var cmd = new NpgsqlCommand(sql, conn);
@@ -22,6 +31,25 @@ namespace TimbangCrop.Data
             cmd.Parameters.AddWithValue("berat", p.BeratSuratJalan);
             cmd.Parameters.AddWithValue("tgl", p.Tanggal);
             cmd.ExecuteNonQuery();
+        }
+
+        public static void UpdatePenimbangan(Penimbangan t)
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            const string sql = @"
+                UPDATE penimbangan
+                SET berat_kotor = @kotor,
+                    berat_tara = @tara,
+                    berat_netto = @netto
+                WHERE id_timbangan = @idTmb";
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("idTmb", t.IdTimbangan);
+            cmd.Parameters.AddWithValue("kotor", t.BeratKotor);
+            cmd.Parameters.AddWithValue("tara", t.BeratTara);
+            cmd.Parameters.AddWithValue("netto", t.BeratNetto);
+            if (cmd.ExecuteNonQuery() == 0)
+                throw new InvalidOperationException("Data penimbangan yang akan diperbarui tidak ditemukan.");
         }
 
         public static void SimpanPenimbangan(Penimbangan t)
@@ -37,6 +65,31 @@ namespace TimbangCrop.Data
             cmd.Parameters.AddWithValue("tara", t.BeratTara);
             cmd.Parameters.AddWithValue("netto", t.BeratNetto);
             cmd.ExecuteNonQuery();
+        }
+
+        public static void UpdateLogTerakhir(string idTimbangan, string status, string pesanDetail)
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            const string sql = @"
+                UPDATE log_penimbangan
+                SET status = @st,
+                    pesan_detail = @msg,
+                    timestamp = @ts
+                WHERE id_log = (
+                    SELECT id_log
+                    FROM log_penimbangan
+                    WHERE id_timbangan = @idTmb
+                    ORDER BY timestamp DESC, id_log DESC
+                    LIMIT 1
+                )";
+            using var cmd = new NpgsqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("idTmb", idTimbangan);
+            cmd.Parameters.AddWithValue("st", status);
+            cmd.Parameters.AddWithValue("msg", pesanDetail);
+            cmd.Parameters.AddWithValue("ts", DateTime.Now);
+            if (cmd.ExecuteNonQuery() == 0)
+                throw new InvalidOperationException("Log penimbangan yang akan diperbarui tidak ditemukan.");
         }
 
         public static void SimpanLog(string idLog, string idTimbangan, string status, string pesanDetail)
@@ -59,6 +112,36 @@ namespace TimbangCrop.Data
             using var conn = DatabaseHelper.GetConnection();
             conn.Open();
             string sql = "SELECT l.id_log, l.id_timbangan, l.timestamp, l.status, l.pesan_detail FROM log_penimbangan l ORDER BY l.timestamp DESC";
+            using var da = new NpgsqlDataAdapter(sql, conn);
+            var dt = new DataTable();
+            da.Fill(dt);
+            return dt;
+        }
+
+        public static DataTable GetPenerimaanBelumDitimbang()
+        {
+            using var conn = DatabaseHelper.GetConnection();
+            conn.Open();
+            const string sql = @"
+                SELECT p.id_penerimaan, p.no_surat_jalan, p.nama_driver,
+                       p.asal_lahan, k.nama_komoditas, p.id_komoditas,
+                       p.berat_surat_jalan, p.tanggal,
+                       status_terakhir.id_timbangan AS id_timbangan_aktif,
+                       status_terakhir.status AS status_terakhir
+                FROM penerimaan_barang p
+                JOIN komoditas k ON k.id_komoditas = p.id_komoditas
+                LEFT JOIN LATERAL (
+                    SELECT t.id_timbangan, l.status
+                    FROM penimbangan t
+                    JOIN log_penimbangan l ON l.id_timbangan = t.id_timbangan
+                    WHERE t.id_penerimaan = p.id_penerimaan
+                    ORDER BY l.timestamp DESC, l.id_log DESC
+                    LIMIT 1
+                ) status_terakhir ON TRUE
+                WHERE status_terakhir.status IS NULL
+                   OR status_terakhir.status IN ('ANOMALI', 'REJECTED')
+                ORDER BY p.tanggal ASC";
+
             using var da = new NpgsqlDataAdapter(sql, conn);
             var dt = new DataTable();
             da.Fill(dt);
@@ -99,16 +182,6 @@ namespace TimbangCrop.Data
             cmd.Parameters.AddWithValue("id", komoditas.IdKomoditas);
             cmd.Parameters.AddWithValue("nama", komoditas.NamaKomoditas);
             cmd.Parameters.AddWithValue("toleransi", komoditas.ToleransiPersen);
-            cmd.ExecuteNonQuery();
-        }
-
-        public static void HapusKomoditas(string idKomoditas)
-        {
-            using var conn = DatabaseHelper.GetConnection();
-            conn.Open();
-            const string sql = "DELETE FROM komoditas WHERE id_komoditas = @id";
-            using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id", idKomoditas);
             cmd.ExecuteNonQuery();
         }
 
