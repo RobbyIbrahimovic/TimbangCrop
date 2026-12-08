@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Drawing;
-using System.IO;
 using System.Windows.Forms;
 using TimbangCrop.Data;
 using TimbangCrop.Models;
@@ -10,8 +9,6 @@ namespace TimbangCrop.Views
     public class FormLogin : Form
     {
         private Panel pnlVisual;
-        private PictureBox picOkra;
-        private PictureBox picEdamame;
         private Panel pnlCard;
         private Label lblLogo;
         private Label lblSubtitle;
@@ -22,12 +19,15 @@ namespace TimbangCrop.Views
         private Label lblRole;
         private ComboBox cmbRole;
         private Label lblError;
+        private Panel panel1;
+        private Panel panel2;
+        private Panel panel3;
+        private Panel panel4;
         private Button btnLogin;
 
         public FormLogin()
         {
             InitializeComponent();
-            LoadProduceImages();
         }
 
         private void InitializeComponent()
@@ -44,12 +44,11 @@ namespace TimbangCrop.Views
             lblError = new Label();
             btnLogin = new Button();
             pnlVisual = new Panel();
-            picOkra = new PictureBox();
-            picEdamame = new PictureBox();
+            panel1 = new Panel();
+            panel2 = new Panel();
+            panel3 = new Panel();
+            panel4 = new Panel();
             pnlCard.SuspendLayout();
-            pnlVisual.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)picOkra).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)picEdamame).BeginInit();
             SuspendLayout();
             // 
             // pnlCard
@@ -65,7 +64,7 @@ namespace TimbangCrop.Views
             pnlCard.Controls.Add(cmbRole);
             pnlCard.Controls.Add(lblError);
             pnlCard.Controls.Add(btnLogin);
-            pnlCard.Location = new Point(365, 60);
+            pnlCard.Location = new Point(242, 60);
             pnlCard.Name = "pnlCard";
             pnlCard.Size = new Size(400, 440);
             pnlCard.TabIndex = 0;
@@ -177,106 +176,76 @@ namespace TimbangCrop.Views
             // 
             // pnlVisual
             // 
-            pnlVisual.BackColor = Color.FromArgb(20, 52, 39);
-            pnlVisual.Controls.Add(picOkra);
-            pnlVisual.Controls.Add(picEdamame);
-            pnlVisual.Dock = DockStyle.Left;
+            pnlVisual.BackColor = Color.FromArgb(27, 67, 50);
+            pnlVisual.Dock = DockStyle.Fill;
             pnlVisual.Location = new Point(0, 0);
             pnlVisual.Name = "pnlVisual";
-            pnlVisual.Size = new Size(285, 561);
+            pnlVisual.Size = new Size(884, 561);
             pnlVisual.TabIndex = 0;
-            pnlVisual.Paint += pnlVisual_Paint;
             // 
-            // picOkra
+            // panel1
             // 
-            picOkra.BackColor = Color.FromArgb(45, 106, 79);
-            picOkra.Location = new Point(28, 120);
-            picOkra.Name = "picOkra";
-            picOkra.Size = new Size(105, 150);
-            picOkra.SizeMode = PictureBoxSizeMode.Zoom;
-            picOkra.TabIndex = 2;
-            picOkra.TabStop = false;
-            picOkra.Paint += picOkra_Paint;
+            panel1.BackColor = Color.FromArgb(128, 255, 128);
+            panel1.Location = new Point(765, 0);
+            panel1.Name = "panel1";
+            panel1.Size = new Size(120, 113);
+            panel1.TabIndex = 1;
             // 
-            // picEdamame
+            // panel2
             // 
-            picEdamame.BackColor = Color.FromArgb(45, 106, 79);
-            picEdamame.Location = new Point(152, 120);
-            picEdamame.Name = "picEdamame";
-            picEdamame.Size = new Size(105, 150);
-            picEdamame.SizeMode = PictureBoxSizeMode.Zoom;
-            picEdamame.TabIndex = 3;
-            picEdamame.TabStop = false;
-            picEdamame.Paint += picEdamame_Paint;
+            panel2.BackColor = Color.FromArgb(128, 255, 128);
+            panel2.Location = new Point(0, 386);
+            panel2.Name = "panel2";
+            panel2.Size = new Size(118, 175);
+            panel2.TabIndex = 2;
+            // 
+            // panel3
+            // 
+            panel3.BackColor = Color.FromArgb(128, 255, 128);
+            panel3.Location = new Point(723, 448);
+            panel3.Name = "panel3";
+            panel3.Size = new Size(162, 113);
+            panel3.TabIndex = 3;
+            // 
+            // panel4
+            // 
+            panel4.BackColor = Color.FromArgb(128, 255, 128);
+            panel4.Location = new Point(0, 0);
+            panel4.Name = "panel4";
+            panel4.Size = new Size(164, 97);
+            panel4.TabIndex = 4;
             // 
             // FormLogin
             // 
             BackColor = Color.FromArgb(27, 67, 50);
             ClientSize = new Size(884, 561);
+            Controls.Add(panel4);
+            Controls.Add(panel3);
+            Controls.Add(panel2);
+            Controls.Add(panel1);
             Controls.Add(pnlCard);
-            Controls.Add(pnlVisual);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             Name = "FormLogin";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "TimbangCrop - Login Sistem Agroindustri";
             Load += FormLogin_Load;
+            Paint += FormLogin_Paint;
             pnlCard.ResumeLayout(false);
             pnlCard.PerformLayout();
-            pnlVisual.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)picOkra).EndInit();
-            ((System.ComponentModel.ISupportInitialize)picEdamame).EndInit();
             ResumeLayout(false);
         }
 
-        private void LoadProduceImages()
+        private void FormLogin_Paint(object? sender, PaintEventArgs e)
         {
-            string assetFolder = Path.Combine(AppContext.BaseDirectory, "Assets");
-            TryLoadImage(picOkra, Path.Combine(assetFolder, "okra.jpg"), Path.Combine(assetFolder, "okra.png"));
-            TryLoadImage(picEdamame, Path.Combine(assetFolder, "edamame.jpg"), Path.Combine(assetFolder, "edamame.png"));
-        }
-
-        private static void TryLoadImage(PictureBox pictureBox, params string[] paths)
-        {
-            foreach (string path in paths)
-            {
-                if (!File.Exists(path)) continue;
-
-                using Image source = Image.FromFile(path);
-                pictureBox.Image = new Bitmap(source);
-                break;
-            }
-        }
-
-        private void pnlVisual_Paint(object? sender, PaintEventArgs e)
-        {
-            using Pen pen = new Pen(Color.FromArgb(65, 145, 105), 2);
-            e.Graphics.DrawEllipse(pen, -70, 390, 220, 220);
-            e.Graphics.DrawEllipse(pen, 165, -70, 180, 180);
-            e.Graphics.DrawLine(pen, 0, 155, 285, 420);
-            e.Graphics.DrawLine(pen, 0, 420, 285, 155);
-        }
-
-        private void picOkra_Paint(object? sender, PaintEventArgs e)
-        {
-            if (picOkra.Image != null) return;
-
-            using Brush brush = new SolidBrush(Color.FromArgb(154, 204, 74));
-            e.Graphics.FillEllipse(brush, 32, 35, 40, 78);
-            e.Graphics.FillEllipse(brush, 48, 25, 30, 82);
-            e.Graphics.FillEllipse(brush, 20, 45, 28, 62);
-            e.Graphics.DrawString("OKRA", Font, Brushes.White, 25, 122);
-        }
-
-        private void picEdamame_Paint(object? sender, PaintEventArgs e)
-        {
-            if (picEdamame.Image != null) return;
-
-            using Brush brush = new SolidBrush(Color.FromArgb(174, 218, 91));
-            e.Graphics.FillEllipse(brush, 20, 62, 65, 42);
-            e.Graphics.FillEllipse(brush, 32, 38, 65, 42);
-            e.Graphics.FillEllipse(brush, 8, 84, 65, 42);
-            e.Graphics.DrawString("EDAMAME", new Font(Font.FontFamily, 7F, FontStyle.Bold), Brushes.White, 14, 122);
+            using Pen squarePen = new Pen(Color.FromArgb(111, 190, 145), 2);
+            using Pen circlePen = new Pen(Color.FromArgb(80, 155, 116), 2);
+            e.Graphics.DrawRectangle(squarePen, 24, 24, 92, 92);
+            e.Graphics.DrawRectangle(squarePen, ClientSize.Width - 116, ClientSize.Height - 116, 92, 92);
+            e.Graphics.DrawEllipse(circlePen, -70, -55, 190, 190);
+            e.Graphics.DrawEllipse(circlePen, ClientSize.Width - 120, ClientSize.Height - 115, 190, 190);
+            e.Graphics.DrawEllipse(circlePen, ClientSize.Width - 95, 38, 58, 58);
+            e.Graphics.DrawEllipse(circlePen, 37, ClientSize.Height - 90, 58, 58);
         }
 
         private void FormLogin_Load(object sender, EventArgs e)
