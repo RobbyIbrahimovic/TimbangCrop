@@ -3,6 +3,8 @@ using System.Drawing;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
+using TimbangCrop.Data;
+using TimbangCrop.Models;
 
 namespace TimbangCrop.Views
 {
@@ -24,14 +26,17 @@ namespace TimbangCrop.Views
         private DataGridViewTextBoxColumn colTotalNetto = null!;
         private DataGridViewTextBoxColumn colTotalSusut = null!;
         private Button btnExportCSV = null!;
-        private Button btnCetakPDF = null!;
+        private Label lblSubAnomali = null!;
+        private Label lblPeriode = null!;
+        private ComboBox cmbPeriode = null!;
+
+        private RekapLaporan? _rekapAktif;
 
         public FormRekapLaporan()
         {
             InitializeComponent();
-            dgvRekapKomoditas.Rows.Add("Edamame Segar (Export Grade)", "14 Trip", "7,000.00 kg", "6,895.00 kg", "-105.00 kg (1.50%)");
-            dgvRekapKomoditas.Rows.Add("Okra Hijau", "9 Trip", "3,600.00 kg", "3,528.00 kg", "-72.00 kg (2.00%)");
-            dgvRekapKomoditas.Rows.Add("Okra Merah", "4 Trip", "1,200.00 kg", "1,176.00 kg", "-24.00 kg (2.00%)");
+            cmbPeriode.Items.AddRange(new object[] { "Hari Ini", "7 Hari Terakhir", "Bulan Ini", "Semua Data" });
+            cmbPeriode.SelectedIndex = 2; // default: Bulan Ini -> memicu LoadRekap()
         }
 
         private void InitializeComponent()
@@ -53,7 +58,9 @@ namespace TimbangCrop.Views
             colTotalNetto = new DataGridViewTextBoxColumn();
             colTotalSusut = new DataGridViewTextBoxColumn();
             btnExportCSV = new Button();
-            btnCetakPDF = new Button();
+            lblSubAnomali = new Label();
+            lblPeriode = new Label();
+            cmbPeriode = new ComboBox();
             pnlCardTotalNetto.SuspendLayout();
             pnlCardTotalSJ.SuspendLayout();
             pnlCardAnomali.SuspendLayout();
@@ -89,7 +96,7 @@ namespace TimbangCrop.Views
             lblValNetto.Name = "lblValNetto";
             lblValNetto.Size = new Size(265, 45);
             lblValNetto.TabIndex = 1;
-            lblValNetto.Text = "11,599.00 kg";
+            lblValNetto.Text = "0.00 kg";
             // 
             // pnlCardTotalSJ
             // 
@@ -120,13 +127,14 @@ namespace TimbangCrop.Views
             lblValSJ.Name = "lblValSJ";
             lblValSJ.Size = new Size(265, 45);
             lblValSJ.TabIndex = 1;
-            lblValSJ.Text = "27 Trip Masuk";
+            lblValSJ.Text = "0 Trip Masuk";
             // 
             // pnlCardAnomali
             // 
             pnlCardAnomali.BackColor = Color.White;
             pnlCardAnomali.Controls.Add(lblTitleAnomali);
             pnlCardAnomali.Controls.Add(lblValAnomali);
+            pnlCardAnomali.Controls.Add(lblSubAnomali);
             pnlCardAnomali.Location = new Point(645, 20);
             pnlCardAnomali.Name = "pnlCardAnomali";
             pnlCardAnomali.Size = new Size(295, 115);
@@ -151,7 +159,17 @@ namespace TimbangCrop.Views
             lblValAnomali.Name = "lblValAnomali";
             lblValAnomali.Size = new Size(265, 45);
             lblValAnomali.TabIndex = 1;
-            lblValAnomali.Text = "2 Transaksi";
+            lblValAnomali.Text = "0 Transaksi";
+            // 
+            // lblSubAnomali
+            // 
+            lblSubAnomali.Font = new Font("Segoe UI", 8.5F);
+            lblSubAnomali.ForeColor = Color.FromArgb(108, 117, 125);
+            lblSubAnomali.Location = new Point(18, 90);
+            lblSubAnomali.Name = "lblSubAnomali";
+            lblSubAnomali.Size = new Size(265, 20);
+            lblSubAnomali.TabIndex = 2;
+            lblSubAnomali.Text = "Normal 0% | Anomali 0%";
             // 
             // dgvRekapKomoditas
             // 
@@ -179,7 +197,6 @@ namespace TimbangCrop.Views
             dgvRekapKomoditas.RowTemplate.Height = 38;
             dgvRekapKomoditas.Size = new Size(920, 295);
             dgvRekapKomoditas.TabIndex = 3;
-            dgvRekapKomoditas.CellContentClick += dgvRekapKomoditas_CellContentClick;
             // 
             // colKomoditas
             // 
@@ -226,7 +243,7 @@ namespace TimbangCrop.Views
             btnExportCSV.FlatStyle = FlatStyle.Flat;
             btnExportCSV.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
             btnExportCSV.ForeColor = Color.White;
-            btnExportCSV.Location = new Point(510, 470);
+            btnExportCSV.Location = new Point(735, 470);
             btnExportCSV.Name = "btnExportCSV";
             btnExportCSV.Size = new Size(205, 42);
             btnExportCSV.TabIndex = 4;
@@ -234,20 +251,25 @@ namespace TimbangCrop.Views
             btnExportCSV.UseVisualStyleBackColor = false;
             btnExportCSV.Click += btnExportCSV_Click;
             // 
-            // btnCetakPDF
+            // lblPeriode
             // 
-            btnCetakPDF.BackColor = Color.FromArgb(27, 67, 50);
-            btnCetakPDF.FlatAppearance.BorderSize = 0;
-            btnCetakPDF.FlatStyle = FlatStyle.Flat;
-            btnCetakPDF.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCetakPDF.ForeColor = Color.White;
-            btnCetakPDF.Location = new Point(735, 470);
-            btnCetakPDF.Name = "btnCetakPDF";
-            btnCetakPDF.Size = new Size(205, 42);
-            btnCetakPDF.TabIndex = 5;
-            btnCetakPDF.Text = "CETAK BERITA ACARA";
-            btnCetakPDF.UseVisualStyleBackColor = false;
-            btnCetakPDF.Click += btnCetakPDF_Click;
+            lblPeriode.AutoSize = true;
+            lblPeriode.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            lblPeriode.ForeColor = Color.FromArgb(33, 37, 41);
+            lblPeriode.Location = new Point(20, 481);
+            lblPeriode.Name = "lblPeriode";
+            lblPeriode.TabIndex = 6;
+            lblPeriode.Text = "Periode:";
+            // 
+            // cmbPeriode
+            // 
+            cmbPeriode.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbPeriode.Font = new Font("Segoe UI", 10F);
+            cmbPeriode.Location = new Point(95, 477);
+            cmbPeriode.Name = "cmbPeriode";
+            cmbPeriode.Size = new Size(200, 31);
+            cmbPeriode.TabIndex = 7;
+            cmbPeriode.SelectedIndexChanged += cmbPeriode_SelectedIndexChanged;
             // 
             // FormRekapLaporan
             // 
@@ -258,7 +280,8 @@ namespace TimbangCrop.Views
             Controls.Add(pnlCardAnomali);
             Controls.Add(dgvRekapKomoditas);
             Controls.Add(btnExportCSV);
-            Controls.Add(btnCetakPDF);
+            Controls.Add(lblPeriode);
+            Controls.Add(cmbPeriode);
             Name = "FormRekapLaporan";
             Text = "TimbangCrop - Rekapitulasi Laporan Panen";
             pnlCardTotalNetto.ResumeLayout(false);
@@ -271,35 +294,88 @@ namespace TimbangCrop.Views
             ResumeLayout(false);
         }
 
-        private void btnExportCSV_Click(object sender, EventArgs e)
+        private void cmbPeriode_SelectedIndexChanged(object? sender, EventArgs e)
         {
+            LoadRekap();
+        }
+
+        private (string nama, DateTime dari, DateTime sampai) GetRentangPeriode()
+        {
+            DateTime hariIni = DateTime.Today;
+            return cmbPeriode.SelectedIndex switch
+            {
+                0 => ("Hari Ini", hariIni, hariIni),
+                1 => ("7 Hari Terakhir", hariIni.AddDays(-6), hariIni),
+                2 => ("Bulan Ini", new DateTime(hariIni.Year, hariIni.Month, 1), hariIni),
+                _ => ("Semua Data", new DateTime(2000, 1, 1), hariIni)
+            };
+        }
+
+        private void LoadRekap()
+        {
+            var (nama, dari, sampai) = GetRentangPeriode();
+            dgvRekapKomoditas.Rows.Clear();
+
+            try
+            {
+                _rekapAktif = LaporanDAO.GetRekap(nama, dari, sampai);
+            }
+            catch (Exception ex)
+            {
+                _rekapAktif = null;
+                TampilkanRingkasan(null);
+                MessageBox.Show("Gagal memuat rekap laporan:\n" + ex.Message,
+                    "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            foreach (var item in _rekapAktif.Items)
+            {
+                dgvRekapKomoditas.Rows.Add(
+                    item.NamaKomoditas,
+                    $"{item.JumlahTrip} Trip",
+                    $"{item.TotalBeratSuratJalan:N2} kg",
+                    $"{item.TotalBeratNetto:N2} kg",
+                    $"{-item.TotalSusutKg:+0.00;-0.00;0.00} kg ({item.PersenSusut:F2}%)");
+            }
+
+            TampilkanRingkasan(_rekapAktif);
+        }
+
+        private void TampilkanRingkasan(RekapLaporan? rekap)
+        {
+            lblValNetto.Text = $"{(rekap?.TotalBeratNetto ?? 0):N2} kg";
+            lblValSJ.Text = $"{(rekap?.TotalTrip ?? 0)} Trip Masuk";
+            lblValAnomali.Text = $"{(rekap?.TotalTertahan ?? 0)} Transaksi";
+            lblSubAnomali.Text = rekap == null
+                ? "Data tidak tersedia"
+                : $"Normal {rekap.PersenNormal:F1}% | Anomali {rekap.PersenAnomali:F1}% ({rekap.TotalAnomali} trx)";
+
+            bool adaData = rekap != null && rekap.TotalTrip > 0;
+            btnExportCSV.Enabled = adaData;
+        }
+
+        private void btnExportCSV_Click(object? sender, EventArgs e)
+        {
+            if (_rekapAktif == null) return;
+
             using SaveFileDialog sfd = new SaveFileDialog
             {
                 Filter = "CSV File (*.csv)|*.csv",
                 FileName = $"Rekap_TimbangCrop_{DateTime.Now:yyyyMMdd}.csv"
             };
 
-            if (sfd.ShowDialog() == DialogResult.OK)
+            if (sfd.ShowDialog() != DialogResult.OK) return;
+
+            try
             {
-                StringBuilder sb = new StringBuilder();
-                sb.AppendLine("Komoditas,Jumlah Trip,Total Berat SJ,Total Berat Netto,Akumulasi Susut");
-                foreach (DataGridViewRow row in dgvRekapKomoditas.Rows)
-                {
-                    sb.AppendLine($"\"{row.Cells[0].Value}\",\"{row.Cells[1].Value}\",\"{row.Cells[2].Value}\",\"{row.Cells[3].Value}\",\"{row.Cells[4].Value}\"");
-                }
-                File.WriteAllText(sfd.FileName, sb.ToString());
+                File.WriteAllText(sfd.FileName, _rekapAktif.ToCsv(), new UTF8Encoding(true));
                 MessageBox.Show("Rekap berhasil diekspor ke CSV!", "Export Sukses", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
-        }
-
-        private void btnCetakPDF_Click(object sender, EventArgs e)
-        {
-            MessageBox.Show("Berita Acara Penerimaan Panen siap dicetak.\nTotal Netto: " + lblValNetto.Text,
-                "Berita Acara TimbangCrop", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        }
-
-        private void dgvRekapKomoditas_CellContentClick(object sender, DataGridViewCellEventArgs e)
-        {
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal menyimpan file:\n" + ex.Message, "Export Gagal", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
     }
 }

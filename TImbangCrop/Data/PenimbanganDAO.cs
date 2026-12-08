@@ -17,7 +17,7 @@ namespace TimbangCrop.Data
             cmd.Parameters.AddWithValue("id", p.IdPenerimaan);
             cmd.Parameters.AddWithValue("sj", p.NoSuratJalan);
             cmd.Parameters.AddWithValue("driver", p.NamaDriver);
-            cmd.Parameters.AddWithValue("asal", p.AsalLahan);
+            cmd.Parameters.AddWithValue("asal", (object?)p.AsalLahan ?? DBNull.Value);
             cmd.Parameters.AddWithValue("kom", p.IdKomoditas);
             cmd.Parameters.AddWithValue("berat", p.BeratSuratJalan);
             cmd.Parameters.AddWithValue("tgl", p.Tanggal);
