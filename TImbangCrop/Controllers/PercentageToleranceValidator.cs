@@ -9,27 +9,34 @@ namespace TimbangCrop.Controllers
     {
         public VerificationResult ValidateWeight(double beratSuratJalan, double beratNettoRiil, double batasToleransiPersen)
         {
-            double selisih = Math.Abs(beratNettoRiil - beratSuratJalan);
-            double persenSelisih = beratSuratJalan > 0 ? (selisih / beratSuratJalan) * 100.0 : 0;
-
-            var result = new VerificationResult
+            if (beratSuratJalan <= 0)
             {
-                DeviasiKg = Math.Round(selisih, 2),
-                PersentaseDeviasi = Math.Round(persenSelisih, 2)
+                return new VerificationResult
+                {
+                    IsValid = false,
+                    DeviasiKg = Math.Round(beratNettoRiil - beratSuratJalan, 2),
+                    PersentaseDeviasi = 0,
+                    Pesan = "Berat surat jalan harus lebih dari 0 kg."
+                };
+            }
+
+            double batasAman = Math.Abs(batasToleransiPersen);
+            double selisihKg = beratNettoRiil - beratSuratJalan;
+            double deviasiAbsKg = Math.Abs(selisihKg);
+            double persenSelisih = Math.Round((deviasiAbsKg / beratSuratJalan) * 100.0, 2);
+            bool isValid = persenSelisih <= batasAman;
+
+            string selisihFormat = selisihKg >= 0 ? $"+{Math.Round(selisihKg, 2):0.00}" : $"{Math.Round(selisihKg, 2):0.00}";
+
+            return new VerificationResult
+            {
+                IsValid = isValid,
+                DeviasiKg = Math.Round(selisihKg, 2),
+                PersentaseDeviasi = persenSelisih,
+                Pesan = isValid
+                    ? $"AMAN: Selisih {selisihFormat} kg (Deviasi: {persenSelisih:0.00}%, batas ±{batasAman:0.00}%)."
+                    : $"ANOMALI: Selisih {selisihFormat} kg (Deviasi: {persenSelisih:0.00}% melebihi batas ±{batasAman:0.00}%)."
             };
-
-            if (persenSelisih <= batasToleransiPersen)
-            {
-                result.IsValid = true;
-                result.Pesan = "Penimbangan sesuai toleransi aman.";
-            }
-            else
-            {
-                result.IsValid = false;
-                result.Pesan = $"ANOMALI: Selisih {result.PersentaseDeviasi}% melebihi batas {batasToleransiPersen}%.";
-            }
-
-            return result;
         }
     }
 }

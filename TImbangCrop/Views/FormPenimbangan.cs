@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Globalization;
 using System.Windows.Forms;
 using TimbangCrop.Controllers;
 using TimbangCrop.Data;
@@ -103,7 +104,7 @@ namespace TimbangCrop.Views
             txtNoSJ.Name = "txtNoSJ";
             txtNoSJ.Size = new Size(225, 31);
             txtNoSJ.TabIndex = 1;
-            txtNoSJ.Text = "SJ/MTR/2026-088";
+            txtNoSJ.PlaceholderText = "Masukkan no. surat jalan";
             // 
             // lblDriver
             // 
@@ -123,7 +124,7 @@ namespace TimbangCrop.Views
             txtDriver.Name = "txtDriver";
             txtDriver.Size = new Size(225, 31);
             txtDriver.TabIndex = 3;
-            txtDriver.Text = "Ahmad Fauzi";
+            txtDriver.PlaceholderText = "Masukkan nama driver";
             // 
             // lblKomoditas
             // 
@@ -165,7 +166,8 @@ namespace TimbangCrop.Views
             txtBeratSJ.Name = "txtBeratSJ";
             txtBeratSJ.Size = new Size(225, 31);
             txtBeratSJ.TabIndex = 7;
-            txtBeratSJ.Text = "500";
+            txtBeratSJ.PlaceholderText = "0.00";
+            txtBeratSJ.KeyPress += NumericTextBox_KeyPress;
             txtBeratSJ.TextChanged += (s, e) => HitungDanValidasi();
             // 
             // gbTimbangFisik
@@ -202,7 +204,8 @@ namespace TimbangCrop.Views
             txtGross.Name = "txtGross";
             txtGross.Size = new Size(225, 31);
             txtGross.TabIndex = 1;
-            txtGross.Text = "525";
+            txtGross.PlaceholderText = "0.00";
+            txtGross.KeyPress += NumericTextBox_KeyPress;
             txtGross.TextChanged += txtGross_TextChanged;
             // 
             // lblTara
@@ -223,7 +226,8 @@ namespace TimbangCrop.Views
             txtTara.Name = "txtTara";
             txtTara.Size = new Size(225, 31);
             txtTara.TabIndex = 3;
-            txtTara.Text = "30";
+            txtTara.PlaceholderText = "0.00";
+            txtTara.KeyPress += NumericTextBox_KeyPress;
             txtTara.TextChanged += (s, e) => HitungDanValidasi();
             // 
             // pnlResultCard
@@ -255,11 +259,11 @@ namespace TimbangCrop.Views
             lblNettoValue.Name = "lblNettoValue";
             lblNettoValue.Size = new Size(370, 75);
             lblNettoValue.TabIndex = 1;
-            lblNettoValue.Text = "495.00 kg";
+            lblNettoValue.Text = "0.00 kg";
             // 
             // pnlAlertIndicator
             // 
-            pnlAlertIndicator.BackColor = Color.FromArgb(216, 243, 220);
+            pnlAlertIndicator.BackColor = Color.FromArgb(233, 236, 239);
             pnlAlertIndicator.Controls.Add(lblAlertStatus);
             pnlAlertIndicator.Controls.Add(lblAlertDetail);
             pnlAlertIndicator.Location = new Point(480, 225);
@@ -270,12 +274,12 @@ namespace TimbangCrop.Views
             // lblAlertStatus
             // 
             lblAlertStatus.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblAlertStatus.ForeColor = Color.FromArgb(42, 157, 143);
+            lblAlertStatus.ForeColor = Color.FromArgb(73, 80, 87);
             lblAlertStatus.Location = new Point(20, 20);
             lblAlertStatus.Name = "lblAlertStatus";
             lblAlertStatus.Size = new Size(370, 30);
             lblAlertStatus.TabIndex = 0;
-            lblAlertStatus.Text = "STATUS: AMAN (DALAM TOLERANSI)";
+            lblAlertStatus.Text = "STATUS: MENUNGGU INPUT";
             // 
             // lblAlertDetail
             // 
@@ -285,7 +289,7 @@ namespace TimbangCrop.Views
             lblAlertDetail.Name = "lblAlertDetail";
             lblAlertDetail.Size = new Size(370, 80);
             lblAlertDetail.TabIndex = 1;
-            lblAlertDetail.Text = "Selisih Berat: -5.00 kg (Deviasi: 1.00%)\r\nBatas Toleransi Edamame: ±2.0%\r\nData valid dan siap masuk ke stok gudang.";
+            lblAlertDetail.Text = "Silakan isi data surat jalan, komoditas, serta berat kotor dan tara.";
             // 
             // btnSimpan
             // 
@@ -326,8 +330,37 @@ namespace TimbangCrop.Views
 
         private void FormPenimbangan_Load(object sender, EventArgs e)
         {
-            cmbKomoditas.SelectedIndex = 0;
-            HitungDanValidasi();
+            cmbKomoditas.SelectedIndex = -1;
+            ResetStatusAwal();
+        }
+
+        private void ResetStatusAwal()
+        {
+            lblNettoValue.Text = "0.00 kg";
+            pnlAlertIndicator.BackColor = Color.FromArgb(233, 236, 239);
+            lblAlertStatus.ForeColor = Color.FromArgb(73, 80, 87);
+            lblAlertStatus.Text = "STATUS: MENUNGGU INPUT";
+            lblAlertDetail.Text = "Silakan isi data surat jalan, komoditas, serta berat kotor dan tara.";
+        }
+
+        private void NumericTextBox_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar) || char.IsDigit(e.KeyChar))
+                return;
+
+            if ((e.KeyChar == '.' || e.KeyChar == ',') && sender is TextBox tb)
+            {
+                if (!tb.Text.Contains('.') && !tb.Text.Contains(','))
+                    return;
+            }
+
+            e.Handled = true;
+        }
+
+        private bool TryParseNumber(string text, out double value)
+        {
+            string normalized = text.Trim().Replace(',', '.');
+            return double.TryParse(normalized, NumberStyles.Any, CultureInfo.InvariantCulture, out value);
         }
 
         private double GetToleransiKomoditas()
@@ -341,16 +374,31 @@ namespace TimbangCrop.Views
             };
         }
 
+        private string GetIdKomoditas()
+        {
+            return cmbKomoditas.SelectedIndex switch
+            {
+                0 => "KOM-001",
+                1 => "KOM-002",
+                2 => "KOM-003",
+                _ => "KOM-001"
+            };
+        }
+
         private void HitungDanValidasi()
         {
-            if (!double.TryParse(txtBeratSJ.Text, out double beratSJ) ||
-                !double.TryParse(txtGross.Text, out double gross) ||
-                !double.TryParse(txtTara.Text, out double tara))
+            if (!TryParseNumber(txtGross.Text, out double gross) ||
+                !TryParseNumber(txtTara.Text, out double tara))
             {
+                lblNettoValue.Text = "0.00 kg";
                 return;
             }
 
-            if (gross < 0 || tara < 0) return;
+            if (gross < 0 || tara < 0)
+            {
+                ResetStatusAwal();
+                return;
+            }
 
             var tempTimbang = new Penimbangan
             {
@@ -359,6 +407,15 @@ namespace TimbangCrop.Views
             };
 
             lblNettoValue.Text = $"{tempTimbang.BeratNetto:F2} kg";
+
+            if (!TryParseNumber(txtBeratSJ.Text, out double beratSJ) || beratSJ <= 0 || cmbKomoditas.SelectedIndex < 0)
+            {
+                pnlAlertIndicator.BackColor = Color.FromArgb(233, 236, 239);
+                lblAlertStatus.ForeColor = Color.FromArgb(73, 80, 87);
+                lblAlertStatus.Text = "STATUS: MENUNGGU DATA SURAT JALAN / KOMODITAS";
+                lblAlertDetail.Text = "Netto dihitung otomatis. Lengkapi komoditas dan berat surat jalan untuk validasi.";
+                return;
+            }
 
             double toleransi = GetToleransiKomoditas();
             IVerificationValidator validator = new PercentageToleranceValidator();
@@ -391,13 +448,33 @@ namespace TimbangCrop.Views
         {
             try
             {
-                double beratSJ = double.Parse(txtBeratSJ.Text);
-                double gross = double.Parse(txtGross.Text);
-                double tara = double.Parse(txtTara.Text);
+                if (string.IsNullOrWhiteSpace(txtNoSJ.Text) || string.IsNullOrWhiteSpace(txtDriver.Text))
+                {
+                    MessageBox.Show("No. Surat Jalan dan Nama Driver wajib diisi.", "Validasi Input",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
-                string idPenerimaan = "PNR-" + DateTime.Now.Ticks.ToString().Substring(10);
-                string idTimbangan = "TRX-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                string idKomoditas = cmbKomoditas.SelectedIndex == 0 ? "KOM-001" : "KOM-002";
+                if (cmbKomoditas.SelectedIndex < 0)
+                {
+                    MessageBox.Show("Silakan pilih komoditas terlebih dahulu.", "Validasi Input",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (!TryParseNumber(txtBeratSJ.Text, out double beratSJ) ||
+                    !TryParseNumber(txtGross.Text, out double gross) ||
+                    !TryParseNumber(txtTara.Text, out double tara))
+                {
+                    MessageBox.Show("Pastikan Berat Surat Jalan, Gross, dan Tara berupa angka yang valid.", "Validasi Input",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                string uniqueSuffix = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+                string idPenerimaan = $"PNR-{DateTime.Now:yyyyMMdd}-{uniqueSuffix}";
+                string idTimbangan = $"TRX-{DateTime.Now:yyyyMMdd-HHmmss}-{uniqueSuffix}";
+                string idKomoditas = GetIdKomoditas();
 
                 var penerimaan = new PenerimaanBarang
                 {
@@ -426,7 +503,7 @@ namespace TimbangCrop.Views
                 string status = hasil.IsValid ? "AMAN" : "ANOMALI";
 
                 ILogAuditor logger = new TransactionLogger();
-                logger.LogTransaction(idTimbangan, status, $"{txtNoSJ.Text} | Netto: {timbang.BeratNetto:F2} kg | {hasil.Pesan}");
+                logger.LogTransaction(idTimbangan, status, $"{txtNoSJ.Text.Trim()} | Netto: {timbang.BeratNetto:F2} kg | {hasil.Pesan}");
 
                 MessageBox.Show($"Log Penimbangan berhasil disimpan!\nID: {idTimbangan}\nStatus: {status}\n{hasil.Pesan}",
                     "Berhasil", MessageBoxButtons.OK,
